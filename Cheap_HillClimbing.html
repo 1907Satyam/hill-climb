@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Hill Climb Racer</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom CSS for the game, overriding some Tailwind defaults for specific elements */
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #1a202c; /* Dark background */
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            overflow: hidden; /* Prevent scrollbars */
+        }
+
+        canvas {
+            background-color: #87CEEB; /* Sky blue */
+            border-radius: 1rem; /* Rounded corners for canvas */
+            box-shadow: 0 10px 15px rgba(0, 0, 0, 0.3);
+            display: block;
+            width: 95%; /* Responsive width */
+            max-width: 800px; /* Max width for desktop */
+            aspect-ratio: 16 / 9; /* Maintain aspect ratio */
+        }
+
+        .game-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            width: 100%;
+            padding: 1rem;
+            box-sizing: border-box;
+        }
+
+        .controls-container {
+            display: flex;
+            gap: 1.5rem; /* Space between buttons */
+            margin-top: 1.5rem;
+            width: 100%;
+            justify-content: center;
+        }
+
+        .control-button {
+            background-color: #4CAF50; /* Green for Gas */
+            color: rgb(251, 246, 246);
+            padding: 1rem 2.5rem;
+            border: none;
+            border-radius: 9999px; /* Fully rounded */
+            font-size: 1.25rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background-color 0.3s ease, transform 0.1s ease;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            flex: 1; /* Allow buttons to grow */
+            max-width: 180px; /* Max width for buttons */
+        }
+
+       
+        
+
+        .control-button.brake {
+            background-color: #f44336; /* Red for Brake */
+        }
+        .control-button:active {
+            transform: translateY(2px);
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        .info-panel {
+            background-color: rgba(0, 0, 0, 0.6);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 0.75rem;
+            margin-bottom: 1rem;
+            font-size: 1.1rem;
+            display: flex;
+            gap: 2rem;
+            justify-content: space-between;
+            align-items: center;
+            min-width: 300px; /* Ensure it's wide enough */
+        }
+
+        .info-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .info-item svg {
+            width: 1.25rem; /* w-5 */
+            height: 1.25rem; /* h-5 */
+            display: inline-block;
+            vertical-align: middle;
+        }
+
+        .message-box {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: rgba(0, 0, 0, 0.85);
+            color: white;
+            padding: 2rem;
+            border-radius: 1rem;
+            text-align: center;
+            font-size: 1.5rem;
+            font-weight: bold;
+            z-index: 100;
+            box-shadow: 0 10px 20px rgba(0, 0, 0, 0.5);
+            display: none; /* Hidden by default */
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .message-box button {
+            background-color: #007bff;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            cursor: pointer;
+            font-size: 1.1rem;
+            transition: background-color 0.3s ease;
+        }
+
+        .message-box button:hover {
+            background-color: #0056b3;
+        }
+
+        /* Responsive adjustments */
+        @media (max-width: 640px) {
+            .controls-container {
+                flex-direction: column;
+                gap: 1rem;
+            }
+            .control-button {
+                width: 100%;
+                max-width: none; /* Remove max-width on small screens */
+            }
+            .info-panel {
+                flex-direction: column;
+                gap: 0.5rem;
+                min-width: unset;
+                width: 90%;
+            }
+            canvas {
+                width: 98%;
+                border-radius: 0.75rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="info-panel">
+            <div id="distanceDisplay" class="info-item">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                    <path fill-rule="evenodd" d="M12.97 3.97a.75.75 0 0 1 1.06 0l7.5 7.5a.75.75 0 0 1 0 1.06l-7.5 7.5a.75.75 0 1 1-1.06-1.06l6.22-6.22H3a.75.75 0 0 1 0-1.5h16.19l-6.22-6.22a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+                </svg>
+                <span>0m</span>
+            </div>
+            <div id="fuelDisplay" class="info-item">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                    <path fill-rule="evenodd" d="M11.47 2.47a.75.75 0 0 1 1.06 0l3.75 3.75a.75.75 0 0 1 0 1.06l-3.75 3.75a.75.75 0 0 1-1.06 0L7.72 7.28a.75.75 0 0 1 0-1.06l3.75-3.75ZM12 4.5v7.5a.75.75 0 0 1-1.5 0V4.5a.75.75 0 0 1 1.5 0ZM18.75 10.5a.75.75 0 0 0 0 1.5h.008a.75.75 0 0 0 0-1.5H18.75ZM12 15a.75.75 0 0 1 .75.75v3.75a.75.75 0 0 1-1.5 0V15.75A.75.75 0 0 1 12 15ZM5.25 10.5a.75.75 0 0 0 0 1.5H5.258a.75.75 0 0 0 0-1.5H5.25ZM21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" clip-rule="evenodd" />
+                </svg>
+                <span>100%</span>
+            </div>
+            <div id="coinsDisplay" class="info-item">
+                <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="w-5 h-5">
+                    <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 6a.75.75 0 0 0-1.5 0v.75H9.75a.75.75 0 0 0 0 1.5h1.5v1.5H9.75a.75.75 0 0 0 0 1.5h1.5v1.5H9.75a.75.75 0 0 0 0 1.5h1.5v.75a.75.75 0 0 0 1.5 0v-.75h1.5a.75.75 0 0 0 0-1.5h-1.5V9.75h1.5a.75.75 0 0 0 0-1.5h-1.5V6Zm-2.25 6a1.5 1.5 0 1 1 3 0 1.5 1.5 0 0 1-3 0Z" clip-rule="evenodd" />
+                </svg>
+                <span>0</span>
+            </div>
+        </div>
+        <canvas id="gameCanvas"></canvas>
+        <div class="controls-container">
+            <button id="brakeButton" class="control-button brake">Brake</button>
+            <button id="gasButton" class="control-button">Gas</button>
+                    </div>
+    </div>
+
+    <div id="messageBox" class="message-box">
+        <div id="messageText"></div>
+        <button id="restartButton">Restart Game</button>
+    </div>
+
+    <script>
+        // Get the canvas element and its 2D rendering context
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+
+        // Get UI elements
+        const distanceDisplay = document.querySelector('#distanceDisplay span');
+        const fuelDisplay = document.querySelector('#fuelDisplay span');
+        const coinsDisplay = document.querySelector('#coinsDisplay span');
+        const gasButton = document.getElementById('gasButton');
+        const brakeButton = document.getElementById('brakeButton');
+        const messageBox = document.getElementById('messageBox');
+        const messageText = document.getElementById('messageText');
+        const restartButton = document.getElementById('restartButton');
+
+        // Game constants and variables
+        const GRAVITY = 0.0003; // Gravity strength
+        const ENGINE_POWER = 0.000895; // How fast the car accelerates
+        const BRAKE_POWER = 0.0091; // How fast the car decelerates
+        const DRAG = 0.995; // Air resistance/friction
+        const ANGULAR_DRAG = 0.98; // How fast car rotation slows down
+        const MAX_ANGULAR_VELOCITY = 0.005; // Max rotation speed
+        const FUEL_CONSUMPTION_RATE = 0.00005; // Fuel consumed per frame when accelerating
+        const TERRAIN_SEGMENT_LENGTH = 50; // Horizontal distance between terrain points
+        const TERRAIN_HILL_HEIGHT_VARIATION = 5000; // Max height variation for hills
+        const TERRAIN_POINT_COUNT = 500; // Number of terrain points to generate
+        const COIN_RADIUS = 15; // Radius of collectible coins
+        const COIN_SPAWN_CHANCE = 0.5; // Chance of a coin appearing on a segment (0-1)
+
+        let car = {
+            x: 100, // Initial X position
+            y: 0,   // Initial Y position (will be set to terrain height)
+            vx: 0,  // Velocity in X direction
+            vy: 0,  // Velocity in Y direction
+            angle: 0, // Car's rotation angle
+            angularVelocity: 0, // Car's rotational speed
+            width: 100, // Car body width
+            height: 30, // Car body height
+            wheelRadius: 12, // Radius of wheels
+            fuel: 100, // Fuel percentage
+            distance: 0, // Distance traveled
+            coinsCollected: 0 // Number of coins collected
+        };
+
+        let terrain = []; // Array to store terrain points
+        let coins = [];   // Array to store coin objects
+        let cameraX = 0; // Camera's X offset for scrolling effect
+        let gasPressed = false; // Flag for gas pedal
+        let brakePressed = false; // Flag for brake pedal
+        let gameOver = false; // Game over flag
+
+        // --- Utility Functions ---
+
+        // Function to clamp a value between a min and max
+        function clamp(value, min, max) {
+            return Math.max(min, Math.min(value, max));
+        }
+
+        // Function to show a message box
+        function showMessageBox(message) {
+            messageText.textContent = message;
+            messageBox.style.display = 'flex';
+            gameOver = true;
+        }
+
+        // Function to hide the message box
+        function hideMessageBox() {
+            messageBox.style.display = 'none';
+        }
+
+        // --- Game Initialization ---
+
+        // Generate the terrain and place coins
+        function generateTerrainAndCoins() {
+            terrain = [];
+            coins = []; // Clear existing coins
+            let lastY = canvas.height / 2; // Start terrain roughly in the middle of the canvas
+            let roughness = 0.5; // Controls how jagged the terrain is
+
+            for (let i = 0; i < TERRAIN_POINT_COUNT; i++) {
+                let x = i * TERRAIN_SEGMENT_LENGTH;
+                // Generate a new Y based on the previous Y, adding some randomness
+                // and a sine wave component for smoother hills
+                let newY = lastY + (Math.random() * 2 - 1) * roughness * TERRAIN_HILL_HEIGHT_VARIATION;
+
+                // Add a gentle sine wave to create more pronounced hills
+                newY += Math.sin(x * 0.01) * TERRAIN_HILL_HEIGHT_VARIATION * 0.5;
+
+                // Clamp Y to prevent it from going too high or too low
+                newY = clamp(newY, canvas.height * 0.3, canvas.height * 0.8);
+
+                terrain.push({ x: x, y: newY });
+                lastY = newY;
+
+                // Randomly place coins on the terrain
+                if (i > 0 && Math.random() < COIN_SPAWN_CHANCE) {
+                    const prevX = terrain[i-1].x;
+                    const prevY = terrain[i-1].y;
+                    const currentX = terrain[i].x;
+                    const currentY = terrain[i].y;
+
+                    // Calculate midpoint for coin placement
+                    const coinX = (prevX + currentX) / 2;
+                    const coinY = (prevY + currentY) / 2 - (car.height + COIN_RADIUS * 2); // Place above terrain
+
+                    coins.push({ x: coinX, y: coinY, radius: COIN_RADIUS, collected: false });
+                }
+            }
+        }
+
+        // Reset game state
+        function resetGame() {
+            car.x = 100;
+            car.y = 0; // Will be set by terrain
+            car.vx = 0;
+            car.vy = 0;
+            car.angle = 0;
+            car.angularVelocity = 0;
+            car.fuel = 100;
+            car.distance = 0;
+            car.coinsCollected = 0; // Reset coins
+            cameraX = 0;
+            gasPressed = false;
+            brakePressed = false;
+            gameOver = false;
+            hideMessageBox(); // Hide any game over messages
+            generateTerrainAndCoins(); // Regenerate terrain and coins for a new game
+            updateCarOnTerrain(); // Place car on starting terrain
+        }
+
+        // --- Physics and Game Logic ---
+
+        // Find the Y position and angle of the terrain at a given X coordinate
+        function getTerrainYAndAngle(x) {
+            // Find the two terrain points that the car is between
+            let segmentIndex = Math.floor(x / TERRAIN_SEGMENT_LENGTH);
+            segmentIndex = clamp(segmentIndex, 0, terrain.length - 2); // Ensure valid index
+
+            const p1 = terrain[segmentIndex];
+            const p2 = terrain[segmentIndex + 1];
+
+            // Calculate interpolation factor (how far between p1 and p2)
+            const t = (x - p1.x) / (p2.x - p1.x);
+
+            // Linear interpolation for Y position
+            const terrainY = p1.y + (p2.y - p1.y) * t;
+
+            // Calculate terrain angle
+            const terrainAngle = Math.atan2(p2.y - p1.y, p2.x - p1.x);
+
+            return { y: terrainY, angle: terrainAngle };
+        }
+
+        // Simplified collision check for car (rectangle) and coin (circle)
+        function checkCollision(car, coin) {
+            const carLeft = car.x - car.width / 2;
+            const carRight = car.x + car.width / 2;
+            const carTop = car.y - car.height / 2;
+            const carBottom = car.y + car.height / 2;
+
+            const coinX = coin.x;
+            const coinY = coin.y;
+            const coinRadius = coin.radius;
+
+            // Find the closest point on the car's bounding box to the center of the coin
+            let testX = coinX;
+            let testY = coinY;
+
+            if (coinX < carLeft)      testX = carLeft;
+            else if (coinX > carRight) testX = carRight;
+            if (coinY < carTop)       testY = carTop;
+            else if (coinY > carBottom) testY = carBottom;
+
+            // Calculate the distance between the closest point and the coin's center
+            const distX = coinX - testX;
+            const distY = coinY - testY;
+            const distance = Math.sqrt((distX * distX) + (distY * distY));
+
+            // If the distance is less than the coin's radius, there's a collision
+            return distance <= coinRadius;
+        }
+
+        // Update car's position based on physics
+        function updateCarPhysics(deltaTime) {
+            if (gameOver) return;
+
+            // Apply gravity
+            car.vy += GRAVITY * deltaTime;
+
+            // Apply engine/brake force
+            let forceX = 0;
+            let forceY = 0;
+
+            if (gasPressed && car.fuel > 0) {
+                forceX += Math.cos(car.angle) * ENGINE_POWER * deltaTime;
+                forceY += Math.sin(car.angle) * ENGINE_POWER * deltaTime;
+                car.fuel -= FUEL_CONSUMPTION_RATE * deltaTime;
+                car.fuel = clamp(car.fuel, 0, 100);
+            } else if (brakePressed) {
+                // Apply brake force opposite to current velocity
+                let brakeForceX = -car.vx * BRAKE_POWER * deltaTime;
+                let brakeForceY = -car.vy * BRAKE_POWER * deltaTime;
+                forceX += brakeForceX;
+                forceY += brakeForceY;
+            }
+
+            car.vx += forceX;
+            car.vy += forceY;
+
+            // Apply drag/friction
+            car.vx *= DRAG;
+            car.vy *= DRAG;
+            car.angularVelocity *= ANGULAR_DRAG;
+
+            // Update position
+            car.x += car.vx * deltaTime;
+            car.y += car.vy * deltaTime;
+
+            // Update angle based on angular velocity
+            car.angle += car.angularVelocity * deltaTime;
+            car.angle = clamp(car.angle, -Math.PI / 2, Math.PI / 2); // Prevent extreme flips
+
+            // Collision with terrain
+            updateCarOnTerrain();
+
+            // Check for coin collisions
+            for (let i = 0; i < coins.length; i++) {
+                const coin = coins[i];
+                if (!coin.collected && checkCollision(car, coin)) {
+                    coin.collected = true; // Mark as collected
+                    car.coinsCollected++;  // Increment score
+                }
+            }
+
+            // Check for game over conditions
+            if (car.fuel <= 0.1 && Math.abs(car.vx) < 0.01 && Math.abs(car.vy) < 0.01 && Math.abs(car.angularVelocity) < 0.001) {
+                showMessageBox(`Out of Fuel! Game Over. You collected ${car.coinsCollected} coins.`);
+            }
+            // If car falls too far below the terrain (e.g., off a cliff)
+            if (car.y > canvas.height + 100) { // 100 pixels below screen
+                showMessageBox(`You fell off the map! Game Over. You collected ${car.coinsCollected} coins.`);
+            }
+
+            // Update distance
+            car.distance = Math.floor(car.x / 10); // 1 unit of distance for every 10 pixels
+        }
+
+        // Adjust car position and angle to stay on the terrain
+        function updateCarOnTerrain() {
+            const { y: terrainY, angle: terrainAngle } = getTerrainYAndAngle(car.x);
+
+            // Calculate the car's bottom center point
+            const carBottomY = car.y + car.height / 2;
+
+            // If the car is below the terrain, push it up and align its angle
+            if (carBottomY > terrainY) {
+                car.y = terrainY - car.height / 2;
+                car.vy = 0; // Stop vertical movement
+                car.angle = terrainAngle; // Align car with terrain slope
+                car.angularVelocity = 0; // Stop rotation
+            }
+
+            // Simple wheel contact for angular velocity
+            // If the car is on the ground and moving, apply a slight torque to align it
+            if (carBottomY >= terrainY - 5 && Math.abs(car.vx) > 0.01) {
+                const angleDiff = terrainAngle - car.angle;
+                car.angularVelocity += angleDiff * 0.005; // Gently align
+                car.angularVelocity = clamp(car.angularVelocity, -MAX_ANGULAR_VELOCITY, MAX_ANGULAR_VELOCITY);
+            }
+        }
+
+        // --- Drawing Functions ---
+
+        // Draw the terrain
+        function drawTerrain() {
+            ctx.beginPath();
+            ctx.moveTo(terrain[0].x - cameraX, terrain[0].y);
+
+            for (let i = 1; i < terrain.length; i++) {
+                ctx.lineTo(terrain[i].x - cameraX, terrain[i].y);
+            }
+
+            // Close the path to form a solid ground
+            ctx.lineTo(terrain[terrain.length - 1].x - cameraX, canvas.height);
+            ctx.lineTo(terrain[0].x - cameraX, canvas.height);
+            ctx.closePath();
+
+            ctx.fillStyle = '#4CAF50'; // Green ground
+            ctx.fill();
+
+            // Draw a dark brown layer on top for texture
+            ctx.beginPath();
+            ctx.moveTo(terrain[0].x - cameraX, terrain[0].y);
+            for (let i = 1; i < terrain.length; i++) {
+                ctx.lineTo(terrain[i].x - cameraX, terrain[i].y);
+            }
+            ctx.strokeStyle = '#6D4C41'; // Dark brown
+            ctx.lineWidth = 5;
+            ctx.stroke();
+        }
+
+        // Draw the car
+        function drawCar() {
+            ctx.save(); // Save current canvas state
+
+            // Translate and rotate the canvas to draw the car at its position and angle
+            ctx.translate(car.x - cameraX, car.y);
+            ctx.rotate(car.angle);
+
+            // Draw car body
+            ctx.fillStyle = '#FF5722'; // Orange car body
+            ctx.beginPath();
+            ctx.roundRect(-car.width / 2, -car.height / 2, car.width, car.height, 5); // Rounded rectangle
+            ctx.fill();
+            ctx.strokeStyle = '#333';
+            ctx.lineWidth = 2;
+            ctx.stroke();
+
+            // Draw wheels
+            ctx.fillStyle = '#333'; // Dark grey wheels
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 1;
+
+            // Front wheel
+            ctx.beginPath();
+            ctx.arc(car.width / 2 - car.wheelRadius, car.height / 2, car.wheelRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            // Rear wheel
+            ctx.beginPath();
+            ctx.arc(-car.width / 2 + car.wheelRadius, car.height / 2, car.wheelRadius, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.stroke();
+
+            ctx.restore(); // Restore canvas state
+        }
+
+        // Draw coins
+        function drawCoins() {
+            for (const coin of coins) {
+                if (!coin.collected) {
+                    ctx.beginPath();
+                    ctx.arc(coin.x - cameraX, coin.y, coin.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = '#FFD700'; // Gold color for coins
+                    ctx.fill();
+                    ctx.strokeStyle = '#DAA520'; // Darker gold border
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                }
+            }
+        }
+
+        // Update UI elements (distance, fuel, coins)
+        function drawUI() {
+            distanceDisplay.textContent = `${car.distance}m`;
+            fuelDisplay.textContent = `${Math.floor(car.fuel)}%`;
+            coinsDisplay.textContent = `${car.coinsCollected}`;
+
+            // Change fuel color based on level
+            if (car.fuel < 20) {
+                fuelDisplay.style.color = '#f44336'; // Red
+            } else if (car.fuel < 50) {
+                fuelDisplay.style.color = '#FFC107'; // Orange
+            } else {
+                fuelDisplay.style.color = 'white';
+            }
+        }
+
+        // --- Game Loop ---
+
+        let lastTime = 0;
+        function animate(currentTime) {
+            const deltaTime = currentTime - lastTime;
+            lastTime = currentTime;
+
+            if (!gameOver) {
+                // Update camera position to follow the car, but not too far off screen
+                cameraX = car.x - canvas.width / 4; // Keep car on left quarter of screen
+
+                // Clear the canvas
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                // Draw elements
+                drawTerrain();
+                drawCoins(); // Draw coins before the car
+                drawCar();
+                drawUI();
+
+                // Update physics
+                updateCarPhysics(deltaTime);
+            }
+
+            // Request next animation frame
+            requestAnimationFrame(animate);
+        }
+
+        // --- Event Listeners ---
+
+        // Handle button presses for gas and brake
+        gasButton.addEventListener('mousedown', () => gasPressed = true);
+        gasButton.addEventListener('mouseup', () => gasPressed = false);
+        gasButton.addEventListener('mouseleave', () => gasPressed = false); // Release if mouse leaves button
+        gasButton.addEventListener('touchstart', (e) => { e.preventDefault(); gasPressed = true; }, { passive: false });
+        gasButton.addEventListener('touchend', () => gasPressed = false);
+
+        brakeButton.addEventListener('mousedown', () => brakePressed = true);
+        brakeButton.addEventListener('mouseup', () => brakePressed = false);
+        brakeButton.addEventListener('mouseleave', () => brakePressed = false);
+        brakeButton.addEventListener('touchstart', (e) => { e.preventDefault(); brakePressed = true; }, { passive: false });
+        brakeButton.addEventListener('touchend', () => brakePressed = false);
+
+        // Handle keyboard input for desktop users
+        document.addEventListener('keydown', (e) => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                gasPressed = true;
+            } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                brakePressed = true;
+            }
+        });
+
+        document.addEventListener('keyup', (e) => {
+            if (e.code === 'ArrowRight' || e.code === 'KeyD') {
+                gasPressed = false;
+            } else if (e.code === 'ArrowLeft' || e.code === 'KeyA') {
+                brakePressed = false;
+            }
+        });
+
+        // Restart button functionality
+        restartButton.addEventListener('click', resetGame);
+
+        // Resize canvas when window resizes
+        function resizeCanvas() {
+            // Set canvas display size (CSS handles actual visual size)
+            canvas.width = canvas.offsetWidth;
+            canvas.height = canvas.offsetHeight;
+            // Regenerate terrain and reset game on resize to adapt to new dimensions
+            resetGame();
+        }
+
+        window.addEventListener('resize', resizeCanvas);
+
+        // Initial setup when the window loads
+        window.onload = function () {
+            resizeCanvas(); // Set initial canvas size and generate terrain
+            animate(0); // Start the game loop
+        };
+        
+        </script>
+        </html>
+
+        
+</body>
